@@ -50,6 +50,27 @@ def test_duplicate_signup_returns_bad_request(client, chess_club):
     assert response.json()["detail"] == "Student already signed up for this activity"
 
 
+def test_signup_rejects_participant_when_activity_is_full(client, chess_club):
+    activities_response = client.get("/activities")
+    participants = activities_response.json()[chess_club]["participants"]
+    max_participants = activities_response.json()[chess_club]["max_participants"]
+
+    for index in range(max_participants - len(participants)):
+        response = client.post(
+            f"/activities/{chess_club}/signup",
+            params={"email": f"student{index}@mergington.edu"},
+        )
+        assert response.status_code == 200
+
+    response = client.post(
+        f"/activities/{chess_club}/signup",
+        params={"email": "overflow@mergington.edu"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Activity is full"
+
+
 def test_signup_for_unknown_activity_returns_not_found(client):
     response = client.post(
         "/activities/Unknown%20Club/signup",
